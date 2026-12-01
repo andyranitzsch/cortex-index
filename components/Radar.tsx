@@ -17,7 +17,7 @@ export function Radar({ dimensions }: { dimensions: Dimension[] }) {
   const rings = [25, 50, 75, 100];
 
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} className="h-[320px] w-[320px]">
+    <svg viewBox={`0 0 ${size} ${size}`} className="block h-auto w-full max-w-[320px]" role="img" aria-label="Dimension radar">
       <defs>
         <linearGradient id="radarFill" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="rgba(139,92,246,0.45)" />

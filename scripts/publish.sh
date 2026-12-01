@@ -17,7 +17,7 @@ REPO="${REPO:-andyranitzsch/cortex-index}"
 git push origin "HEAD:${BRANCH}"
 
 SHA="$(git rev-parse HEAD)"
-TOKEN="${GH_TOKEN:-$(grep -hE '^GITHUB_TOKEN=|^GH_TOKEN=' "$HOME/.hermes/profiles/coder-super/.env" | tail -1 | cut -d= -f2- | tr -d '"'"'"')}"
+TOKEN="${GH_TOKEN:-$(python3 "$(dirname "$0")/_token.py")}"
 
 if [ -z "$TOKEN" ]; then
   echo "no GitHub token available, main was not updated" >&2
