@@ -121,12 +121,16 @@ export default function ConnectPage() {
             <h2 className="text-[13px] font-medium text-white">Run the connector</h2>
           </div>
 
-          <div className="mt-3 flex items-center gap-2 rounded-xl border border-hair bg-panel px-4 py-3">
-            <span className="mono select-none text-[12px] text-[#5E6AD2]">$</span>
-            <code className="mono flex-1 text-[12.5px] text-[#D6D9DF]">{COMMAND}</code>
-            <button onClick={copy} className="mono rounded-md border border-hair px-2 py-1 text-[11px] text-mute transition hover:border-white/20 hover:text-white">
-              {copied ? "copied" : "copy"}
-            </button>
+          <div className="mt-3 rounded-xl border border-hair bg-panel p-4">
+            <div className="flex items-start gap-2">
+              <span className="mono select-none pt-0.5 text-[12px] text-[#5E6AD2]">$</span>
+              <code className="mono min-w-0 flex-1 break-all text-[11.5px] leading-relaxed text-[#D6D9DF]">{COMMAND}</code>
+            </div>
+            <div className="mt-3 flex justify-end">
+              <button onClick={copy} className="mono rounded-md border border-hair px-2.5 py-1 text-[11px] text-mute transition hover:border-white/20 hover:text-white">
+                {copied ? "copied" : "copy command"}
+              </button>
+            </div>
           </div>
           <p className="mono mt-2 text-[11px] text-[#6E747E]">It opens this page with your sessions already attached.</p>
         </section>
