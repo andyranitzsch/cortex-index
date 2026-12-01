@@ -59,6 +59,22 @@ export default function MethodPage() {
           ))}
         </div>
 
+
+        <h2 className="mt-10 text-[17px] font-medium text-white">Sources</h2>
+        <ul className="mt-3 space-y-2 text-[13px] leading-relaxed text-[#B4B8C0]">
+          <li>McCarthy, P. M. (2005). An assessment of the range of lexical diversity measures. <span className="mono text-[11px]">Behavior Research Methods</span>.</li>
+          <li>McCarthy, P. M., and Jarvis, S. (2010). MTLD, vocd-D, and HD-D: a validation study of sophisticated approaches to lexical diversity assessment.</li>
+          <li>Johnson, W. (1944). Studies in language behavior: a program of research. <span className="mono text-[11px]">Psychological Monographs</span>. MSTTR follows from this tradition.</li>
+          <li>Brunet, E. (1978). <span className="mono text-[11px]">Le vocabulaire de Jean Giraudoux, structure et evolution</span>. W index.</li>
+          <li>Coleman, M., and Liau, T. L. (1975). A computer readability formula designed for machine scoring. <span className="mono text-[11px]">Journal of Applied Psychology</span>.</li>
+          <li>Laufer, B., and Nation, P. (1995). Vocabulary size and use: lexical richness in L2 written production. LS2 advanced-token ratio.</li>
+          <li>Snowdon, D. A., et al. (1996). Linguistic ability in early life and cognitive function in late life. <span className="mono text-[11px]">JAMA</span>. Idea density.</li>
+          <li>Kintsch, W., and Keenan, J. (1973). Reading rate and retention as a function of the number of propositions.</li>
+          <li>Brown, C., et al. (2008). CPIDR 3: automated measurement of propositional idea density.</li>
+          <li>Shannon, C. E. (1948). A mathematical theory of communication. Topic entropy.</li>
+          <li>Word frequency bands: <a className="text-[#A78BFA] hover:text-white" href="https://github.com/hermitdave/FrequencyWords">FrequencyWords</a>, OpenSubtitles 2018, MIT licence.</li>
+        </ul>
+
         <p className="mt-10 text-[12px] leading-relaxed text-[#6E747E]">
           Source is in the repository, <span className="mono">lib/score.ts</span> contains the whole scorer, and the
           unit tests pin the metric behaviour.

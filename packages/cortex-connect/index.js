@@ -15,6 +15,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
+import zlib from "node:zlib";
+import { spawn } from "node:child_process";
 
 const require = createRequire(import.meta.url);
 
@@ -153,6 +155,8 @@ const server = http.createServer((req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Headers", "content-type");
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+  res.setHeader("Access-Control-Allow-Private-Network", "true");
+  res.setHeader("Access-Control-Max-Age", "600");
   res.setHeader("Cache-Control", "no-store");
 
   if (req.method === "OPTIONS") return res.writeHead(204).end();
@@ -178,6 +182,39 @@ const server = http.createServer((req, res) => {
     return json(200, { id: found.id, name: found.name, sessions: found.sessions, words: found.words, text: found.text });
   }
 
+  if (url.pathname === "/payload") {
+    const id = url.searchParams.get("agent") || agents()[0]?.id;
+    const found = agents().find((a) => a.id === id);
+    if (!found) return json(404, { error: "no agent sessions" });
+    const body = JSON.stringify({ id: found.id, name: found.name, sessions: found.sessions, text: found.text });
+    const packed = zlib.gzipSync(Buffer.from(body, "utf8"), { level: 9 }).toString("base64url");
+    res.writeHead(200, { "content-type": "application/json" });
+    return res.end(JSON.stringify({ packed, bytes: packed.length, agent: found.name }));
+  }
+
+  // One click: load the payload here (same origin), then hand it to the site in the
+  // URL fragment. The fragment never reaches a server, so no upload and no storage.
+  if (url.pathname === "/go") {
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    return res.end(`<!doctype html><meta charset="utf-8">
+<title>Cortex</title>
+<body style="background:#08090A;color:#EDEEF0;font:14px ui-sans-serif;display:grid;place-items:center;height:100vh">
+<p id="s">Building your profile…</p>
+<script>
+const SITE = ${JSON.stringify(process.env.CORTEX_SITE || "https://cortex-index-alpha.vercel.app")};
+(async () => {
+  try {
+    const r = await fetch('/payload');
+    const j = await r.json();
+    if (!j.packed) throw new Error(j.error || 'no data');
+    location.replace(SITE + '/connect#d=' + j.packed);
+  } catch (e) {
+    document.getElementById('s').textContent = 'Could not read sessions: ' + e.message;
+  }
+})();
+</script></body>`);
+  }
+
   if (url.pathname === "/") {
     res.writeHead(200, { "content-type": "text/plain" });
     return res.end("cortex-connect is running. Open the Cortex site and press Connect.\n");
@@ -196,6 +233,19 @@ server.listen(PORT, "127.0.0.1", () => {
     for (const a of found) {
       console.log(`  ${a.name.padEnd(12)} ${String(a.sessions).padStart(3)} sessions  ${a.words.toLocaleString()} words${a.note ? "  (" + a.note + ")" : ""}`);
     }
-    console.log("\n  Now open the Cortex site and press Connect. Keep this running.\n");
+    const site = process.env.CORTEX_SITE || "https://cortex-index-alpha.vercel.app";
+  const goUrl = `http://127.0.0.1:${PORT}/go`;
+  console.log("\n  Build your profile:");
+  console.log(`  ${goUrl}`);
+  console.log(`  (opens ${site} with your transcript in the URL fragment, not on a server)\n`);
+
+  if (!process.argv.includes("--no-open")) {
+    const cmd = process.platform === "darwin" ? "open" : process.platform === "win32" ? "start" : "xdg-open";
+    try { spawn(cmd, [goUrl], { stdio: "ignore", detached: true }).unref(); } catch { /* headless box */ }
+  }
+  for (const a of found) {
+    console.log(`  Or: ${goUrl}?agent=${a.id}`);
+  }
+  console.log("");
   }
 });

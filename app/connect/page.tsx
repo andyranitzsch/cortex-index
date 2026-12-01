@@ -15,7 +15,8 @@ type BridgeAgent = { id: string; name: string; sessions: number; words: number }
 type Phase = "probing" | "found" | "missing" | "reading" | "error";
 
 const BRIDGE = "http://127.0.0.1:4321";
-const COMMAND = "npx cortex-connect";
+const COMMAND =
+  "curl -fsSL https://raw.githubusercontent.com/andyranitzsch/cortex-index/feat/initial-site/packages/cortex-connect/index.js -o /tmp/cortex-connect.mjs && node /tmp/cortex-connect.mjs";
 
 const LOGOS: Record<string, string> = {
   opencode: "opencode", "claude-code": "claude", codex: "openai",
@@ -48,7 +49,29 @@ export default function ConnectPage() {
     }
   }, []);
 
-  useEffect(() => { probe(); }, [probe]);
+  // Primary path: the connector opens a link with the transcript gzipped into the
+  // URL fragment. The fragment is never sent to a server, so this is a local handoff.
+  useEffect(() => {
+    const m = window.location.hash.match(/[#&]d=([A-Za-z0-9_-]+)/);
+    if (!m) { probe(); return; }
+    (async () => {
+      setPhase("reading");
+      try {
+        const b64 = m[1].replace(/-/g, "+").replace(/_/g, "/");
+        const bin = atob(b64.padEnd(Math.ceil(b64.length / 4) * 4, "="));
+        const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+        const data = JSON.parse(await new Response(stream).text());
+        const report = scoreText(data.text, `${data.name} · ${data.sessions} sessions`);
+        saveReport(report);
+        window.history.replaceState(null, "", "/connect");
+        router.push(`/report?id=${report.id}`);
+      } catch (e) {
+        setPhase("missing");
+        setNote(`Could not read the link: ${(e as Error).message}`);
+      }
+    })();
+  }, [probe, router]);
 
   async function connect() {
     if (!picked) return;
@@ -105,7 +128,7 @@ export default function ConnectPage() {
               {copied ? "copied" : "copy"}
             </button>
           </div>
-          <p className="mono mt-2 text-[11px] text-[#6E747E]">Keep it running while the page is open.</p>
+          <p className="mono mt-2 text-[11px] text-[#6E747E]">It opens this page with your sessions already attached.</p>
         </section>
 
         {/* step 2 */}
@@ -113,7 +136,7 @@ export default function ConnectPage() {
           <div className="flex items-center gap-2">
             <Step n={2} done={phase === "found"} />
             <h2 className="text-[13px] font-medium text-white">
-              {phase === "probing" ? "Looking for the connector" : phase === "found" ? "Session found" : "Waiting for the connector"}
+              {phase === "probing" ? "Looking for the connector" : phase === "found" ? "Session found" : phase === "reading" ? "Building your profile" : "Waiting for the connector"}
             </h2>
           </div>
 
@@ -127,7 +150,7 @@ export default function ConnectPage() {
           {phase === "missing" && (
             <div className="card mt-3 p-4">
               <p className="text-[13px] leading-relaxed text-[#C8CBD1]">
-                Not running yet. Start it in a terminal, then check again.
+                Run the command above in a terminal. It opens a link with your sessions attached.
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button onClick={probe} className="btn btn-ghost !py-1.5 !text-[12px]">Check again</button>

@@ -5,8 +5,10 @@ agents already write and serves them on `127.0.0.1:4321` so the site can score t
 Nothing leaves your machine except the page you already have open.
 
 ```bash
-npx cortex-connect
+curl -fsSL https://raw.githubusercontent.com/andyranitzsch/cortex-index/feat/initial-site/packages/cortex-connect/index.js -o /tmp/cortex-connect.mjs && node /tmp/cortex-connect.mjs
 ```
+
+Or, once published to npm: `npx cortex-connect`.
 
 Then press **Connect** on the site.
 
