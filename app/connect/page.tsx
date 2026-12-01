@@ -15,6 +15,7 @@ type BridgeAgent = { id: string; name: string; sessions: number; words: number }
 type Phase = "probing" | "found" | "missing" | "reading" | "error";
 
 const BRIDGE = "http://127.0.0.1:4321";
+const MCP_URL = "https://cortex-index-alpha.vercel.app/api/mcp";
 const COMMAND =
   "curl -fsSL https://raw.githubusercontent.com/andyranitzsch/cortex-index/feat/initial-site/packages/cortex-connect/index.js -o /tmp/cortex-connect.mjs && node /tmp/cortex-connect.mjs";
 
@@ -29,6 +30,7 @@ export default function ConnectPage() {
   const [picked, setPicked] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copiedMcp, setCopiedMcp] = useState(false);
   const [raw, setRaw] = useState("");
 
   const probe = useCallback(async () => {
@@ -97,6 +99,10 @@ export default function ConnectPage() {
     router.push(`/report?id=${report.id}`);
   }
 
+  async function copyMcp() {
+    try { await navigator.clipboard.writeText(MCP_URL); setCopiedMcp(true); setTimeout(() => setCopiedMcp(false), 1600); } catch {}
+  }
+
   async function copy() {
     try { await navigator.clipboard.writeText(COMMAND); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch {}
   }
@@ -114,11 +120,39 @@ export default function ConnectPage() {
           </p>
         </motion.div>
 
-        {/* step 1 */}
+        {/* one-click connector */}
         <section className="mt-8">
           <div className="flex items-center gap-2">
-            <Step n={1} done={phase === "found"} />
-            <h2 className="text-[13px] font-medium text-white">Run the connector</h2>
+            <Step n={1} done={false} />
+            <h2 className="text-[13px] font-medium text-white">Connect with OAuth</h2>
+          </div>
+          <div className="card mt-3 p-5">
+            <p className="text-[13px] leading-relaxed text-[#C8CBD1]">
+              Add Cortex as a connector. You approve it once, then your agent can send a conversation
+              to be scored.
+            </p>
+            <div className="mono mt-4 flex items-center justify-between gap-3 rounded-lg border border-hair bg-black/30 px-3 py-2">
+              <span className="min-w-0 break-all text-[11.5px] text-[#D6D9DF]">{MCP_URL}</span>
+              <button onClick={copyMcp} className="shrink-0 rounded border border-hair px-2 py-1 text-[10px] text-mute hover:border-white/20 hover:text-white">
+                {copiedMcp ? "copied" : "copy"}
+              </button>
+            </div>
+            <ol className="mt-4 space-y-2 text-[12.5px] leading-relaxed text-mute">
+              <li><span className="text-white">Claude</span> · Settings → Connectors → Add connector → paste the URL → Allow</li>
+              <li><span className="text-white">ChatGPT</span> · Settings → Connectors → Add custom MCP server → paste the URL</li>
+            </ol>
+            <p className="mt-4 text-[11.5px] leading-relaxed text-[#6E747E]">
+              This is read-on-demand: the agent calls Cortex with the conversation in front of it.
+              No provider lets an app read past chats, so nothing is backfilled.
+            </p>
+          </div>
+        </section>
+
+        {/* step 2 */}
+        <section className="mt-8">
+          <div className="flex items-center gap-2">
+            <Step n={2} done={phase === "found"} />
+            <h2 className="text-[13px] font-medium text-white">Or: read local sessions</h2>
           </div>
 
           <div className="mt-3 rounded-xl border border-hair bg-panel p-4">
@@ -138,7 +172,7 @@ export default function ConnectPage() {
         {/* step 2 */}
         <section className="mt-8">
           <div className="flex items-center gap-2">
-            <Step n={2} done={phase === "found"} />
+            <Step n={3} done={phase === "found"} />
             <h2 className="text-[13px] font-medium text-white">
               {phase === "probing" ? "Looking for the connector" : phase === "found" ? "Session found" : phase === "reading" ? "Building your profile" : "Waiting for the connector"}
             </h2>

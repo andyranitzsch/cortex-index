@@ -320,6 +320,13 @@ export function scoreText(raw: string, agent = "Unknown agent"): Report {
   };
 }
 
+export function ordinal(n: number): string {
+  const r = Math.round(n);
+  const mod100 = r % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${r}th`;
+  return `${r}${["th", "st", "nd", "rd"][r % 10] ?? "th"}`;
+}
+
 function gradeLabel(cli: number): string {
   if (cli < 6) return "very plain";
   if (cli < 9) return "plain";
