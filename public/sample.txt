@@ -1,0 +1,23 @@
+Human: I keep going back and forth on whether the scheduler's starvation is a fairness bug or an inherent tradeoff. The queue is FIFO, the workers are heterogeneous, and under burst load the long jobs never drain. Is there a formulation where fairness and throughput are not in tension?
+
+Assistant: They are in tension only because you have defined throughput over a window shorter than the job-length distribution's tail. Under FIFO, expected waiting time scales with the variance of service time, not its mean — that is the Pollaczek-Khinchine result — so a single 40x outlier poisons the queue behind it. Fairness in the scheduling literature usually means max-min allocation or proportional share, and both are defined over instantaneous demand rather than completion time. Once you separate those, the apparent tradeoff disappears: you can be max-min fair at every instant and still have terrible tail latency, because fairness constrains allocation, not queueing discipline.
+
+Human: So the fix is a different queue discipline, not a fairness rule.
+
+Assistant: Precisely. The lever is the discipline: shortest-remaining-processing-time first minimises mean response time and, counterintuitively, also reduces the variance of waiting time for short jobs, at the cost of starving long ones. If starvation is unacceptable for business reasons rather than mathematical ones, you want aging — a priority term that grows with time in queue — which is a heuristic approximation of a fair queue with a bounded delay guarantee. The tradeoff you were feeling is really between two definitions of the objective function, and it only looks like a fairness-versus-throughput conflict because both were left implicit.
+
+Human: What would you measure to know which regime we are in?
+
+Assistant: Three things, in order. First, the distribution of service times, not its mean: plot the survival function on a log scale and look for a heavy tail, because if the tail index is above one the variance is undefined and mean-based reasoning is meaningless. Second, the arrival process: if inter-arrival times are exponentially distributed you have a Markovian queue and the Kingman bound applies; if arrivals are bursty, which you can test with the index of dispersion, the bound degrades quickly. Third, the correlation between job size and queue residency, because size-based scheduling only helps when the scheduler can observe size before dispatch, and that requires either a priori knowledge or a preemption mechanism.
+
+Human: And if the tail is heavy and we cannot preempt?
+
+Assistant: Then you are choosing between bounded unfairness and unbounded latency, and the honest framing is a policy question about which jobs get sacrificed. A common compromise is a two-tier scheme: a latency-sensitive tier with strict short-job preference and a throughput tier that accepts long residency, with admission control at the boundary. That is not a scheduling theorem, it is an institutional design choice, and it should be argued on cost of delay, not on queueing optimality. The mathematical result only tells you where the frontier is; it cannot tell you which point on it your organisation should occupy.
+
+Human: That reframing is useful. I had been treating the scheduler as a technical artifact rather than a place where a policy gets encoded.
+
+Assistant: That is the more general lesson. Any system that allocates a scarce resource under contention is implementing a moral theory, whether or not anyone wrote it down. Priority queues encode a claim about whose time matters more. Rate limiters encode a claim about who deserves access. Retry policies encode a claim about whether failure should be absorbed by the client or the server. The engineering question — what is the optimal discipline — is downstream of the political question, which is usually left unexamined, and that is why these debates recur every few years under a new name.
+
+Human: Does the same argument apply to attention and human cognition, or is that a metaphor too far?
+
+Assistant: It is a strong analogy with one disanalogy worth stating. Both are allocation problems under scarcity with heterogeneous demand, and both exhibit starvation without aging. But human attention has a feedback loop that queues do not: the act of attending changes the distribution of future demand, because what you learn shapes what you notice next. That reflexivity means the optimal policy is not stationary, which is why productivity systems that work for a month stop working — they were tuned for a demand distribution that the system itself transformed. A queue is ergodic; a mind is not.
