@@ -1,4 +1,4 @@
-import { scoreText } from "./score";
+import { ordinal, scoreText } from "./score";
 
 export const SERVER_INFO = { name: "cortex", version: "1.0.0" };
 
@@ -54,7 +54,7 @@ export function callTool(name: string, args: Record<string, unknown>) {
       content: [{
         type: "text",
         text: [
-          `Cortex Index: ${report.index.score} (${report.index.band}, ${report.index.percentile.toFixed(1)}th percentile)`,
+          `Cortex Index: ${report.index.score} (${report.index.band}, ${ordinal(report.index.percentile)} percentile)`,
           `${report.index.summary}`,
           "",
           dims,
