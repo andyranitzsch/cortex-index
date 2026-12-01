@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Cortex — how sharp is the mind behind your prompts?",
+  title: "Cortex, how sharp is the mind behind your prompts?",
   description:
     "Connect an AI agent you already use and get a research-grounded read on the reasoning density, vocabulary range and abstraction in your own conversations. Runs locally in your browser.",
   openGraph: {

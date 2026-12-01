@@ -1,0 +1,11 @@
+{
+  "name": "cortex-connect",
+  "version": "1.0.0",
+  "description": "Local bridge that lets Cortex read your agent sessions without exports.",
+  "type": "module",
+  "bin": { "cortex-connect": "./index.js" },
+  "main": "./index.js",
+  "engines": { "node": ">=20" },
+  "keywords": ["cortex", "agents", "opencode", "claude", "codex", "transcript"],
+  "license": "MIT"
+}

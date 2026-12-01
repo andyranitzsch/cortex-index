@@ -22,14 +22,14 @@ export default function MethodPage() {
 
         <h2 className="mt-10 text-[17px] font-medium text-white">The eight dimensions</h2>
         <ol className="mt-4 space-y-4 text-[13.5px] leading-relaxed text-[#B4B8C0]">
-          <li><strong className="text-white">Lexical diversity</strong> — MTLD and MSTTR. Measures how much distinct vocabulary is sustained, not just used once.</li>
-          <li><strong className="text-white">Vocabulary range</strong> — share of long words, content-word density, and Brunet&apos;s W.</li>
-          <li><strong className="text-white">Syntactic complexity</strong> — mean sentence length, clause density, and subordinator rate.</li>
-          <li><strong className="text-white">Question quality</strong> — how often questions appear and whether they are open-ended (why/how/compare) rather than yes/no.</li>
-          <li><strong className="text-white">Reasoning density</strong> — inferential connectives (because, therefore, implies, counterexample) per 100 words, partly credited for calibrated hedging.</li>
-          <li><strong className="text-white">Abstraction</strong> — nominalisation rate plus Shannon entropy across twelve topic domains.</li>
-          <li><strong className="text-white">Specificity</strong> — numbers, units, named references, quotations, and code presence.</li>
-          <li><strong className="text-white">Coherence</strong> — mean vocabulary overlap between adjacent sentences, a cheap proxy for topical persistence.</li>
+          <li><strong className="text-white">Lexical diversity</strong>, MTLD and MSTTR. Measures how much distinct vocabulary is sustained, not just used once.</li>
+          <li><strong className="text-white">Vocabulary range</strong>, share of long words, content-word density, and Brunet&apos;s W.</li>
+          <li><strong className="text-white">Syntactic complexity</strong>, mean sentence length, clause density, and subordinator rate.</li>
+          <li><strong className="text-white">Question quality</strong>, how often questions appear and whether they are open-ended (why/how/compare) rather than yes/no.</li>
+          <li><strong className="text-white">Reasoning density</strong>, inferential connectives (because, therefore, implies, counterexample) per 100 words, partly credited for calibrated hedging.</li>
+          <li><strong className="text-white">Abstraction</strong>, nominalisation rate plus Shannon entropy across twelve topic domains.</li>
+          <li><strong className="text-white">Specificity</strong>, numbers, units, named references, quotations, and code presence.</li>
+          <li><strong className="text-white">Coherence</strong>, mean vocabulary overlap between adjacent sentences, a cheap proxy for topical persistence.</li>
         </ol>
 
         <h2 className="mt-10 text-[17px] font-medium text-white">Composite</h2>
@@ -60,7 +60,7 @@ export default function MethodPage() {
         </div>
 
         <p className="mt-10 text-[12px] leading-relaxed text-[#6E747E]">
-          Source is in the repository — <span className="mono">lib/score.ts</span> contains the whole scorer, and the
+          Source is in the repository, <span className="mono">lib/score.ts</span> contains the whole scorer, and the
           unit tests pin the metric behaviour.
         </p>
       </main>

@@ -1,144 +1,193 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
-import { extractText } from "@/lib/parse";
+import { AgentLogo } from "@/components/AgentLogo";
 import { scoreText } from "@/lib/score";
+import { extractText } from "@/lib/parse";
 import { saveReport } from "@/lib/storage";
 
-const PROVIDERS = [
-  { id: "ChatGPT / Codex", hint: "conversations.json" },
-  { id: "Claude", hint: "chat_messages JSON" },
-  { id: "Gemini", hint: "transcript text" },
-  { id: "DeepSeek", hint: "thread text" },
-  { id: "OpenCode", hint: "jsonl / log" },
-  { id: "Other", hint: "any text" },
-];
+type BridgeAgent = { id: string; name: string; sessions: number; words: number };
+type Phase = "probing" | "found" | "missing" | "reading" | "error";
+
+const BRIDGE = "http://127.0.0.1:4321";
+const COMMAND = "npx cortex-connect";
+
+const LOGOS: Record<string, string> = {
+  opencode: "opencode", "claude-code": "claude", codex: "openai",
+};
 
 export default function ConnectPage() {
   const router = useRouter();
-  const [agent, setAgent] = useState(PROVIDERS[0].id);
-  const [raw, setRaw] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState<Phase>("probing");
+  const [agents, setAgents] = useState<BridgeAgent[]>([]);
+  const [picked, setPicked] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [copied, setCopied] = useState(false);
+  const [raw, setRaw] = useState("");
 
-  const words = useMemo(() => (raw.trim().match(/\S+/g) || []).length, [raw]);
-  const ready = words >= 40;
-
-  async function onFile(f: File) {
-    const text = await f.text();
-    setRaw(text);
-    setNote(`${f.name} · ${(f.size / 1024).toFixed(1)} KB loaded`);
-  }
-
-  async function loadSample() {
-    const res = await fetch("/sample.txt");
-    setRaw(await res.text());
-    setNote("Sample transcript loaded — this is a real multi-turn session.");
-  }
-
-  function analyse() {
-    if (!ready) return;
-    setBusy(true);
+  const probe = useCallback(async () => {
+    setPhase("probing");
     try {
-      const { text, source } = extractText(raw);
-      const report = scoreText(text, agent);
-      report.agent = `${agent} · ${source}`;
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), 2500);
+      const res = await fetch(`${BRIDGE}/health`, { signal: ctl.signal, cache: "no-store" });
+      clearTimeout(t);
+      const data = await res.json();
+      const list: BridgeAgent[] = (data.agents || []).filter((a: BridgeAgent) => a.sessions > 0);
+      setAgents(list);
+      setPicked(list[0]?.id ?? null);
+      setPhase(list.length ? "found" : "missing");
+      if (!list.length) setNote("The bridge is running but found no sessions yet.");
+    } catch {
+      setPhase("missing");
+    }
+  }, []);
+
+  useEffect(() => { probe(); }, [probe]);
+
+  async function connect() {
+    if (!picked) return;
+    setPhase("reading");
+    try {
+      const res = await fetch(`${BRIDGE}/text?agent=${encodeURIComponent(picked)}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`bridge returned ${res.status}`);
+      const data = await res.json();
+      const agent = agents.find((a) => a.id === picked);
+      const report = scoreText(data.text, `${agent?.name ?? picked} · ${data.sessions} sessions`);
       saveReport(report);
       router.push(`/report?id=${report.id}`);
     } catch (e) {
-      setBusy(false);
-      setNote(`Could not analyse that input: ${(e as Error).message}`);
+      setPhase("found");
+      setNote(`Could not read the transcript: ${(e as Error).message}`);
     }
   }
+
+  function analysePaste() {
+    const { text, source } = extractText(raw);
+    const report = scoreText(text, `Pasted transcript · ${source}`);
+    saveReport(report);
+    router.push(`/report?id=${report.id}`);
+  }
+
+  async function copy() {
+    try { await navigator.clipboard.writeText(COMMAND); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch {}
+  }
+
+  const words = useMemo(() => (raw.trim().match(/\S+/g) || []).length, [raw]);
 
   return (
     <>
       <Nav />
-      <main className="mx-auto max-w-3xl px-5 py-14">
-        <h1 className="text-[34px] font-semibold tracking-tightest text-white">Connect your agent</h1>
-        <p className="mt-3 text-[14px] leading-relaxed text-mute">
-          Pick the agent, then paste a conversation or drop an export. Parsing and scoring happen in this
-          tab — nothing is sent to a server, and nothing is stored anywhere but your own browser.
-        </p>
-
-        <div className="mt-8">
-          <label className="mono text-[11px] uppercase tracking-[0.16em] text-mute">Agent</label>
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {PROVIDERS.map((p) => {
-              const active = agent === p.id;
-              return (
-                <button
-                  key={p.id}
-                  onClick={() => setAgent(p.id)}
-                  className={`rounded-xl border p-3 text-left transition ${
-                    active ? "border-white/25 bg-white/[0.06]" : "border-hair bg-white/[0.02] hover:border-white/15"
-                  }`}
-                >
-                  <div className="text-[13px] font-medium text-white">{p.id}</div>
-                  <div className="mono mt-0.5 text-[10px] text-mute">{p.hint}</div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="mt-8">
-          <div className="flex items-center justify-between">
-            <label className="mono text-[11px] uppercase tracking-[0.16em] text-mute">Conversation</label>
-            <span className={`mono text-[11px] ${ready ? "text-mint" : "text-[#6E747E]"}`}>
-              {words.toLocaleString()} words{ready ? "" : " · 40 minimum"}
-            </span>
-          </div>
-          <textarea
-            value={raw}
-            onChange={(e) => { setRaw(e.target.value); setNote(null); }}
-            placeholder={"Paste a conversation, or drop an export file below.\n\nHuman: why does the scheduler starve under burst load?\nAssistant: because the queue is FIFO and ..."}
-            spellCheck={false}
-            className="mt-3 h-64 w-full resize-y rounded-xl border border-hair bg-panel p-4 font-mono text-[12.5px] leading-relaxed text-[#D6D9DF] outline-none transition-colors placeholder:text-[#5B6068] focus:border-white/20"
-          />
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <input
-              ref={fileRef} type="file" accept=".json,.jsonl,.txt,.md,.log" className="hidden"
-              onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); }}
-            />
-            <button className="btn btn-ghost !text-[13px]" onClick={() => fileRef.current?.click()}>
-              Choose file
-            </button>
-            <button className="btn btn-ghost !text-[13px]" onClick={loadSample}>
-              Load sample
-            </button>
-            <button
-              className="btn btn-primary ml-auto !text-[13px] disabled:cursor-not-allowed disabled:opacity-40"
-              onClick={analyse} disabled={!ready || busy}
-            >
-              {busy ? "Analysing…" : "Analyse"}
-            </button>
-          </div>
-          {note ? <p className="mono mt-3 text-[11px] text-[#8A8F98]">{note}</p> : null}
-        </div>
-
-        <div className="card mt-10 p-5">
-          <h2 className="text-[13px] font-medium text-white">What gets measured</h2>
-          <ul className="mt-3 grid gap-2 text-[12.5px] text-mute sm:grid-cols-2">
-            <li>· MTLD and MSTTR lexical diversity</li>
-            <li>· Brunet&apos;s W vocabulary richness</li>
-            <li>· Coleman-Liau readability band</li>
-            <li>· Clause density and subordination</li>
-            <li>· Open-ended question share</li>
-            <li>· Inferential connective density</li>
-          </ul>
-          <p className="mt-4 text-[12px] text-[#6E747E]">
-            The full definition set, with anchors and limits, is on the{" "}
-            <Link href="/method" className="text-[#A78BFA] hover:text-white">method page</Link>.
+      <main className="mx-auto max-w-2xl px-5 py-14">
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}>
+          <h1 className="text-[32px] font-semibold tracking-tightest text-white">Connect your agent</h1>
+          <p className="mt-2 text-[14px] leading-relaxed text-mute">
+            One command reads your local sessions. No exports, no uploads.
           </p>
-        </div>
+        </motion.div>
+
+        {/* step 1 */}
+        <section className="mt-8">
+          <div className="flex items-center gap-2">
+            <Step n={1} done={phase === "found"} />
+            <h2 className="text-[13px] font-medium text-white">Run the connector</h2>
+          </div>
+
+          <div className="mt-3 flex items-center gap-2 rounded-xl border border-hair bg-panel px-4 py-3">
+            <span className="mono select-none text-[12px] text-[#5E6AD2]">$</span>
+            <code className="mono flex-1 text-[12.5px] text-[#D6D9DF]">{COMMAND}</code>
+            <button onClick={copy} className="mono rounded-md border border-hair px-2 py-1 text-[11px] text-mute transition hover:border-white/20 hover:text-white">
+              {copied ? "copied" : "copy"}
+            </button>
+          </div>
+          <p className="mono mt-2 text-[11px] text-[#6E747E]">Keep it running while the page is open.</p>
+        </section>
+
+        {/* step 2 */}
+        <section className="mt-8">
+          <div className="flex items-center gap-2">
+            <Step n={2} done={phase === "found"} />
+            <h2 className="text-[13px] font-medium text-white">
+              {phase === "probing" ? "Looking for the connector" : phase === "found" ? "Session found" : "Waiting for the connector"}
+            </h2>
+          </div>
+
+          {phase === "probing" && (
+            <div className="card mt-3 flex items-center gap-3 p-4">
+              <span className="h-2 w-2 animate-ping rounded-full bg-[#8B5CF6]" />
+              <span className="mono text-[12px] text-mute">checking 127.0.0.1:4321</span>
+            </div>
+          )}
+
+          {phase === "missing" && (
+            <div className="card mt-3 p-4">
+              <p className="text-[13px] leading-relaxed text-[#C8CBD1]">
+                Not running yet. Start it in a terminal, then check again.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button onClick={probe} className="btn btn-ghost !py-1.5 !text-[12px]">Check again</button>
+                <Link href="/method" className="btn btn-ghost !py-1.5 !text-[12px]">What it reads</Link>
+              </div>
+            </div>
+          )}
+
+          {(phase === "found" || phase === "reading") && (
+            <div className="mt-3 space-y-2">
+              {agents.map((a) => {
+                const active = picked === a.id;
+                return (
+                  <button key={a.id} onClick={() => setPicked(a.id)}
+                    className={`flex w-full items-center gap-3 rounded-xl border p-4 text-left transition ${active ? "border-white/25 bg-white/[0.06]" : "border-hair bg-white/[0.02] hover:border-white/15"}`}>
+                    <AgentLogo id={LOGOS[a.id] ?? a.id} name={a.name} size={22} />
+                    <span className="flex-1">
+                      <span className="block text-[13px] font-medium text-white">{a.name}</span>
+                      <span className="mono block text-[11px] text-mute">{a.sessions} sessions · {a.words.toLocaleString()} words</span>
+                    </span>
+                    <span className={`h-3 w-3 rounded-full border ${active ? "border-[#8B5CF6] bg-[#8B5CF6]" : "border-white/25"}`} />
+                  </button>
+                );
+              })}
+              <button onClick={connect} disabled={phase === "reading" || !picked}
+                className="btn btn-primary mt-2 w-full !py-2.5 disabled:opacity-50">
+                {phase === "reading" ? "Reading sessions…" : "Build my profile"}
+              </button>
+            </div>
+          )}
+
+          {note && <p className="mono mt-3 text-[11px] text-[#8A8F98]">{note}</p>}
+        </section>
+
+        {/* fallback */}
+        <details className="mt-10 border-t border-hair pt-6">
+          <summary className="cursor-pointer text-[12.5px] text-mute transition hover:text-white">
+            No local agent? Paste a transcript instead
+          </summary>
+          <div className="mt-4">
+            <textarea value={raw} onChange={(e) => setRaw(e.target.value)} spellCheck={false}
+              placeholder="Paste any conversation. JSON exports from ChatGPT or Claude also work."
+              className="h-40 w-full resize-y rounded-xl border border-hair bg-panel p-4 font-mono text-[12px] leading-relaxed text-[#D6D9DF] outline-none placeholder:text-[#5B6068] focus:border-white/20" />
+            <div className="mt-3 flex items-center justify-between">
+              <span className="mono text-[11px] text-[#6E747E]">{words.toLocaleString()} words</span>
+              <button onClick={analysePaste} disabled={words < 40}
+                className="btn btn-ghost !text-[12px] disabled:opacity-40">Analyse text</button>
+            </div>
+          </div>
+        </details>
       </main>
       <Footer />
     </>
+  );
+}
+
+function Step({ n, done }: { n: number; done: boolean }) {
+  return (
+    <span className={`mono flex h-5 w-5 items-center justify-center rounded-full border text-[10px] ${done ? "border-[#8B5CF6] bg-[#8B5CF6] text-white" : "border-white/20 text-mute"}`}>
+      {done ? "✓" : n}
+    </span>
   );
 }

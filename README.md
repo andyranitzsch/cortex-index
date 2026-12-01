@@ -2,7 +2,7 @@
 
 **How sharp is the mind behind your prompts?**
 
-Connect an AI agent you already use — ChatGPT/Codex, Claude, Gemini, DeepSeek, OpenCode, anything —
+Connect an AI agent you already use, ChatGPT/Codex, Claude, Gemini, DeepSeek, OpenCode, anything ,
 and Cortex scores the thinking in your own conversations across eight dimensions, using published
 text-analysis measures rather than a language model's opinion.
 
@@ -40,10 +40,10 @@ Read the full rationale at `/method`.
 
 ## Supported inputs
 
-- **ChatGPT / Codex** — `conversations.json` from the data export (`mapping` nodes are walked)
-- **Claude** — export with `chat_messages`
-- **Generic JSON** — `[{role, content}]`, `[{message: {content: {parts}}}]`, `{messages: [...]}`
-- **JSONL / logs / plain text** — anything textual, code fences excluded from prose metrics
+- **ChatGPT / Codex**, `conversations.json` from the data export (`mapping` nodes are walked)
+- **Claude**, export with `chat_messages`
+- **Generic JSON**, `[{role, content}]`, `[{message: {content: {parts}}}]`, `{messages: [...]}`
+- **JSONL / logs / plain text**, anything textual, code fences excluded from prose metrics
 
 ## Run locally
 
@@ -65,7 +65,7 @@ vercel --prod
 ## Accuracy notes
 
 - Samples under 350 words are pulled toward the mean and flagged.
-- Terse or non-native writing scores low on syntax while reasoning well — the dimensions are meant to
+- Terse or non-native writing scores low on syntax while reasoning well, the dimensions are meant to
   be read together, not as a single verdict.
 - Copy-pasted text inflates vocabulary without reflecting the writer.
 - The reference population is modelled, not measured. Treat percentiles as shape, not fact.
@@ -75,7 +75,7 @@ vercel --prod
 ```
 app/            routes: landing, connect, report, method
 components/     score ring, radar, dimension rows, nav, cards
-lib/score.ts    the entire scorer — metrics, mapping, composite
+lib/score.ts    the entire scorer, metrics, mapping, composite
 lib/parse.ts    export parsers for ChatGPT / Claude / generic / text
 lib/tokenize.ts sentence + word segmentation, syllable estimate
 tests/          vitest suite pinning metric behaviour
