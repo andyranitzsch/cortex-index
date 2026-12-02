@@ -37,16 +37,39 @@ function Nodes({ className = "" }: { className?: string }) {
 }
 
 export default function ConnectPage() {
-  const [copied, setCopied] = useState<"prompt" | "url" | null>(null);
+  const [copied, setCopied] = useState<"prompt" | "url" | "failed" | null>(null);
+
+  // navigator.clipboard rejects without a user gesture in some browsers, and is
+  // unavailable on insecure origins. Fall back to the selection trick so the
+  // button never claims success when nothing was copied.
+  async function writeClipboard(text: string): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      /* fall through */
+    }
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "0";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
 
   async function copy(value: string, which: "prompt" | "url") {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(which);
-      setTimeout(() => setCopied(null), 1800);
-    } catch {
-      /* clipboard blocked */
-    }
+    const ok = await writeClipboard(value);
+    setCopied(ok ? which : "failed");
+    setTimeout(() => setCopied(null), ok ? 1800 : 3200);
   }
 
   return (
@@ -127,7 +150,7 @@ export default function ConnectPage() {
                       onClick={() => copy(MCP_URL, "url")}
                       className="mono shrink-0 rounded-md border border-white/10 px-2 py-1 text-[10.5px] text-white/60 transition hover:border-white/25 hover:text-white"
                     >
-                      {copied === "url" ? "copied" : "Copy URL"}
+                      {copied === "url" ? "copied" : copied === "failed" ? "select it" : "Copy URL"}
                     </button>
                   </div>
                 </div>
@@ -146,7 +169,7 @@ export default function ConnectPage() {
                     transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut", repeatDelay: 2.4 }}
                   />
                   <span className="relative">
-                    {copied === "prompt" ? "Copied · paste it in your agent" : "Copy setup prompt"}
+                    {copied === "prompt" ? "Copied · paste it in your agent" : copied === "failed" ? "Copy blocked, select the URL above" : "Copy setup prompt"}
                   </span>
                 </motion.button>
 
