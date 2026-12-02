@@ -20,6 +20,21 @@ Use whatever MCP setup this environment supports, for example:
 
 Then confirm it is connected, and use the score_conversation tool when I ask how I think.`;
 
+// Vendor-documented one-click install links.
+// Cursor: cursor.com/docs/mcp/install-links (base64 JSON config)
+// VS Code: code.visualstudio.com/api/extension-guides/ai/mcp (url-encoded JSON)
+function cursorLink() {
+  const config = { url: MCP_URL };
+  return (
+    "cursor://anysphere.cursor-deeplink/mcp/install?name=cortex&config=" +
+    encodeURIComponent(btoa(JSON.stringify(config)))
+  );
+}
+
+const VSCODE_LINK =
+  "vscode:mcp/install?" +
+  encodeURIComponent(JSON.stringify({ name: "cortex", type: "http", url: MCP_URL }));
+
 const GRAIN =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E\")";
 
@@ -173,9 +188,26 @@ export default function ConnectPage() {
                   </span>
                 </motion.button>
 
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] text-white/35">or install directly</span>
+                  <a
+                    href={cursorLink()}
+                    className="rounded-md border border-white/10 px-2.5 py-1 text-[11.5px] text-white/65 transition hover:border-white/25 hover:text-white"
+                  >
+                    Cursor
+                  </a>
+                  <a
+                    href={VSCODE_LINK}
+                    className="rounded-md border border-white/10 px-2.5 py-1 text-[11.5px] text-white/65 transition hover:border-white/25 hover:text-white"
+                  >
+                    VS Code
+                  </a>
+                </div>
+
                 <p className="mt-4 text-[12px] leading-relaxed text-white/55">
-                  Claude Code and Codex add it themselves from the prompt. Cursor and ChatGPT need the
-                  URL in their settings. You approve access once, and nothing is read from your history.
+                  Claude Code and Codex add it themselves from the prompt. Cursor and VS Code install it
+                  from the links above. ChatGPT needs the URL in its settings. You approve access once,
+                  and nothing is read from your history.
                 </p>
 
                 <div className="mt-6 flex items-center gap-2 border-t border-white/[0.08] pt-4">
