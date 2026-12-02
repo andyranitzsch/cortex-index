@@ -13,27 +13,27 @@ Name: cortex
 Endpoint: ${MCP_URL}
 Transport: HTTP (streamable). OAuth is handled by the client.
 
-Use whatever MCP setup this environment supports, for example:
+Use whichever setup fits this environment:
 - Claude Code: claude mcp add --transport http cortex ${MCP_URL}
 - Codex: codex mcp add cortex --url ${MCP_URL}
-- Or add it in the MCP settings or config file
+- Gemini CLI: gemini mcp add cortex ${MCP_URL} -t http -s user
 
 Then confirm it is connected, and use the score_conversation tool when I ask how I think.`;
 
-// Vendor-documented one-click install links.
-// Cursor: cursor.com/docs/mcp/install-links (base64 JSON config)
-// VS Code: code.visualstudio.com/api/extension-guides/ai/mcp (url-encoded JSON)
-function cursorLink() {
-  const config = { url: MCP_URL };
-  return (
-    "cursor://anysphere.cursor-deeplink/mcp/install?name=cortex&config=" +
-    encodeURIComponent(btoa(JSON.stringify(config)))
-  );
-}
-
-const VSCODE_LINK =
-  "vscode:mcp/install?" +
-  encodeURIComponent(JSON.stringify({ name: "cortex", type: "http", url: MCP_URL }));
+const CLIENTS = [
+  {
+    name: "Claude Code",
+    cmd: `claude mcp add --transport http cortex ${MCP_URL}`,
+  },
+  {
+    name: "Codex",
+    cmd: `codex mcp add cortex --url ${MCP_URL}`,
+  },
+  {
+    name: "Gemini CLI",
+    cmd: `gemini mcp add cortex ${MCP_URL} -t http -s user`,
+  },
+];
 
 const GRAIN =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E\")";
@@ -52,7 +52,7 @@ function Nodes({ className = "" }: { className?: string }) {
 }
 
 export default function ConnectPage() {
-  const [copied, setCopied] = useState<"prompt" | "url" | "failed" | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
 
   // navigator.clipboard rejects without a user gesture in some browsers, and is
   // unavailable on insecure origins. Fall back to the selection trick so the
@@ -114,7 +114,7 @@ export default function ConnectPage() {
           initial={{ opacity: 0, y: 20, filter: "blur(10px)" }}
           animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
           transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-          className="relative w-full max-w-[548px]"
+          className="relative w-full min-w-0 max-w-[548px]"
         >
           {/* colour behind the glass, so the blur has something to refract */}
           <div
@@ -124,7 +124,7 @@ export default function ConnectPage() {
 
           {/* gradient hairline border */}
           <div className="rounded-[24px] bg-gradient-to-b from-white/25 via-white/10 to-white/[0.04] p-px shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)]">
-            <div className="relative overflow-hidden rounded-[23px] bg-white/[0.055] p-7 ring-1 ring-inset ring-white/10 backdrop-blur-[28px] backdrop-saturate-150 sm:p-9">
+            <div className="relative min-w-0 overflow-hidden rounded-[23px] bg-white/[0.055] p-7 ring-1 ring-inset ring-white/10 backdrop-blur-[28px] backdrop-saturate-150 sm:p-9">
               {/* specular top edge */}
               <div
                 aria-hidden
@@ -154,7 +154,7 @@ export default function ConnectPage() {
                   Connect your agent
                 </h1>
                 <p className="mt-2.5 text-[14px] leading-relaxed text-white/60">
-                  One click to copy. Claude Code and Codex install it themselves.
+                  One click to copy. Claude Code, Codex or Gemini install it.
                 </p>
 
                 <div className="mt-7">
@@ -188,26 +188,31 @@ export default function ConnectPage() {
                   </span>
                 </motion.button>
 
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] text-white/35">or install directly</span>
-                  <a
-                    href={cursorLink()}
-                    className="rounded-md border border-white/10 px-2.5 py-1 text-[11.5px] text-white/65 transition hover:border-white/25 hover:text-white"
-                  >
-                    Cursor
-                  </a>
-                  <a
-                    href={VSCODE_LINK}
-                    className="rounded-md border border-white/10 px-2.5 py-1 text-[11.5px] text-white/65 transition hover:border-white/25 hover:text-white"
-                  >
-                    VS Code
-                  </a>
+                <div className="mt-4 grid min-w-0 gap-2">
+                  {CLIENTS.map((c) => (
+                    <button
+                      key={c.name}
+                      onClick={() => copy(c.cmd, c.name as any)}
+                      className="group flex min-w-0 items-center justify-between gap-3 rounded-lg border border-white/[0.08] bg-black/25 px-3 py-2.5 text-left transition hover:border-white/20 hover:bg-black/40"
+                    >
+                      <span className="min-w-0">
+                        <span className="block text-[11.5px] text-white/75">{c.name}</span>
+                        <span className="mono mt-0.5 block truncate text-[10.5px] text-white/45">{c.cmd}</span>
+                      </span>
+                      <span
+                        className={`mono shrink-0 text-[10px] transition ${
+                          copied === (c.name as any) ? "text-emerald-400" : "text-white/30 group-hover:text-white/70"
+                        }`}
+                      >
+                        {copied === (c.name as any) ? "copied" : "copy"}
+                      </span>
+                    </button>
+                  ))}
                 </div>
 
                 <p className="mt-4 text-[12px] leading-relaxed text-white/55">
-                  Claude Code and Codex add it themselves from the prompt. Cursor and VS Code install it
-                  from the links above. ChatGPT needs the URL in its settings. You approve access once,
-                  and nothing is read from your history.
+                  Claude Code, Codex and Gemini CLI install it from the prompt. Gemini only loads servers
+                  in trusted folders. You approve access once, and nothing is read from your history.
                 </p>
 
                 <div className="mt-6 flex items-center gap-2 border-t border-white/[0.08] pt-4">
