@@ -229,7 +229,7 @@ export default function ConnectPage() {
           </div>
         </motion.section>
       </main>
-      <Footer />
+      <Footer note="MCP calls are scored on our server, in memory, and never stored. The web report runs in your browser." />
     </>
   );
 }
