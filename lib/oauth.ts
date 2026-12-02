@@ -8,7 +8,7 @@ import crypto from "node:crypto";
 const SECRET = process.env.CORTEX_OAUTH_SECRET ?? "";
 
 export type Claims = {
-  typ: "code" | "token";
+  typ: "code" | "token" | "refresh";
   sub: string;
   client_id: string;
   scope: string;
@@ -49,6 +49,22 @@ export function verify(token: string): Claims | null {
   } catch {
     return null;
   }
+}
+
+export const ACCESS_TTL = 3600;
+export const REFRESH_TTL = 60 * 60 * 24 * 30;
+
+export function issueAccessToken(claims: Pick<Claims, "sub" | "client_id" | "scope">): string {
+  return issue({ typ: "token", ...claims, ttlSeconds: ACCESS_TTL });
+}
+
+export function issueRefreshToken(claims: Pick<Claims, "sub" | "client_id" | "scope">): string {
+  return issue({ typ: "refresh", ...claims, ttlSeconds: REFRESH_TTL });
+}
+
+export function verifyRefreshToken(token: string): Claims | null {
+  const claims = verify(token);
+  return claims && claims.typ === "refresh" ? claims : null;
 }
 
 export function verifyAccessToken(token: string): Claims | null {

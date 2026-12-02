@@ -91,5 +91,5 @@ Cortex exposes an MCP server at `/api/mcp`. Add it as a connector in Claude or C
 approve once, and the agent can score the conversation it is looking at.
 
 - Discovery: `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`
-- Flow: authorization code with S256 PKCE, HMAC-signed tokens, one hour expiry
+- Flow: authorization code with S256 PKCE, HMAC-signed tokens. Access tokens last one hour, refresh tokens 30 days and are not rotated (no revocation store).
 - Scope: `cortex:score` only. No provider exposes past chat history, so nothing is backfilled.

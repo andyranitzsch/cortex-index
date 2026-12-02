@@ -139,7 +139,7 @@ export default function ConnectPage() {
                   Connect your agent
                 </h1>
                 <p className="mt-2.5 text-[14px] leading-relaxed text-white/60">
-                  One click to copy. Your agent installs Cortex itself.
+                  One click to copy. Claude Code and Codex install it themselves.
                 </p>
 
                 <div className="mt-7">
@@ -174,8 +174,8 @@ export default function ConnectPage() {
                 </motion.button>
 
                 <p className="mt-4 text-[12px] leading-relaxed text-white/55">
-                  Paste into Claude Code, Codex, Cursor or ChatGPT. It adds the server and asks for
-                  permission once. Nothing is read from your history.
+                  Claude Code and Codex add it themselves from the prompt. Cursor and ChatGPT need the
+                  URL in their settings. You approve access once, and nothing is read from your history.
                 </p>
 
                 <div className="mt-6 flex items-center gap-2 border-t border-white/[0.08] pt-4">

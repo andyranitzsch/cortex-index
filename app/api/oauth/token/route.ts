@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { checkPkce, issue, verify } from "@/lib/oauth";
+import { checkPkce, issueAccessToken, issueRefreshToken, verify, verifyRefreshToken } from "@/lib/oauth";
 
 export const runtime = "nodejs";
 
@@ -19,6 +19,7 @@ export async function POST(req: NextRequest) {
   let verifier = "";
   let clientId = "";
   let redirectUri = "";
+  let refresh = "";
 
   const ct = req.headers.get("content-type") ?? "";
   if (ct.includes("application/json")) {
@@ -28,6 +29,7 @@ export async function POST(req: NextRequest) {
     verifier = body.code_verifier ?? "";
     clientId = body.client_id ?? "";
     redirectUri = body.redirect_uri ?? "";
+    refresh = body.refresh_token ?? "";
   } else {
     const form = await req.formData();
     grantType = String(form.get("grant_type") ?? "");
@@ -35,6 +37,27 @@ export async function POST(req: NextRequest) {
     verifier = String(form.get("code_verifier") ?? "");
     clientId = String(form.get("client_id") ?? "");
     redirectUri = String(form.get("redirect_uri") ?? "");
+    refresh = String(form.get("refresh_token") ?? "");
+  }
+
+  if (grantType === "refresh_token") {
+    const current = verifyRefreshToken(refresh);
+    if (!current) {
+      return NextResponse.json({ error: "invalid_grant" }, { status: 400, headers: CORS });
+    }
+    const base = { sub: current.sub, client_id: current.client_id, scope: current.scope };
+    // Stateless tokens: the refresh token is reused, not rotated. Rotation would need
+    // a revocation store to make the old one fail, and there is no database here.
+    return NextResponse.json(
+      {
+        access_token: issueAccessToken(base),
+        token_type: "Bearer",
+        expires_in: 3600,
+        refresh_token: refresh,
+        scope: current.scope,
+      },
+      { headers: CORS }
+    );
   }
 
   if (grantType !== "authorization_code") {
@@ -52,16 +75,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "invalid_grant", error_description: "PKCE verification failed" }, { status: 400, headers: CORS });
   }
 
-  const accessToken = issue({
-    typ: "token",
-    sub: claims.sub,
-    client_id: claims.client_id || clientId,
-    scope: claims.scope,
-    ttlSeconds: 3600,
-  });
-
+  const base = { sub: claims.sub, client_id: claims.client_id || clientId, scope: claims.scope };
   return NextResponse.json(
-    { access_token: accessToken, token_type: "Bearer", expires_in: 3600, scope: claims.scope },
+    {
+      access_token: issueAccessToken(base),
+      token_type: "Bearer",
+      expires_in: 3600,
+      refresh_token: issueRefreshToken(base),
+      scope: claims.scope,
+    },
     { headers: CORS }
   );
 }
