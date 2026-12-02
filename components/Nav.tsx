@@ -10,7 +10,7 @@ const links = [
   { href: "/report", label: "Report" },
 ];
 
-export function Nav() {
+export function Nav({ cta = true }: { cta?: boolean }) {
   const path = usePathname();
   return (
     <header className="sticky top-0 z-40 border-b border-hair bg-ink/80 backdrop-blur-xl">
@@ -27,7 +27,7 @@ export function Nav() {
             );
           })}
         </nav>
-        <Link href="/connect" className="btn btn-primary !py-1.5 !text-[13px]">Connect agent</Link>
+        {cta && <Link href="/connect" className="btn btn-primary !py-1.5 !text-[13px]">Connect agent</Link>}
       </div>
     </header>
   );
