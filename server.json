@@ -1,0 +1,17 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.andyranitzsch/cortex",
+  "title": "Cortex",
+  "description": "Score the thinking in a conversation across eight language and reasoning dimensions.",
+  "repository": {
+    "url": "https://github.com/andyranitzsch/cortex-index",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://cortex-index-alpha.vercel.app/api/mcp"
+    }
+  ]
+}
