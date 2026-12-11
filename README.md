@@ -93,3 +93,13 @@ approve once, and the agent can score the conversation it is looking at.
 - Discovery: `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`
 - Flow: authorization code with S256 PKCE, HMAC-signed tokens. Access tokens last one hour, refresh tokens 30 days and are not rotated (no revocation store).
 - Scope: `cortex:score` only. No provider exposes past chat history, so nothing is backfilled.
+
+## MCP registry listing
+
+Cortex is listed as `io.github.andyranitzsch/cortex`. The manifest is `server.json` at the
+repo root, and publishing runs from GitHub Actions using OIDC, so no registry credentials
+are stored anywhere:
+
+- Workflow: `.github/workflows/publish-mcp.yml` (manual `workflow_dispatch`)
+- Bump `version` in `server.json` before re-running, the registry rejects duplicate versions
+- Verify: `curl -s "https://registry.modelcontextprotocol.io/v0/servers?search=andyranitzsch"`

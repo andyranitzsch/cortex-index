@@ -227,6 +227,16 @@ export default function ConnectPage() {
               </div>
             </div>
           </div>
+
+          <p className="mt-5 text-center text-[11px] text-white/40">
+            Listed in the official MCP registry as{" "}
+            <a
+              href="https://registry.modelcontextprotocol.io/"
+              className="text-white/60 underline-offset-2 transition hover:text-white hover:underline"
+            >
+              io.github.andyranitzsch/cortex
+            </a>
+          </p>
         </motion.section>
       </main>
       <Footer note="MCP calls are scored on our server, in memory, and never stored. The web report runs in your browser." />
